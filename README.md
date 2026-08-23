@@ -31,6 +31,7 @@ The patch also adds `PostHogTests/PostHogReactNativeMaskingTest.swift`, which re
 
 | Artifact | Location |
 |---|---|
+| Upstream PR | [PostHog/posthog-ios#777](https://github.com/PostHog/posthog-ios/pull/777) |
 | Upstream PR branch (rebased on posthog-ios `main`) | [`ivdezine/posthog-ios` branch `fix/react-native-new-arch-fabric-masking`](https://github.com/ivdezine/posthog-ios/tree/fix/react-native-new-arch-fabric-masking) |
 | Production pin used by our app (patch applied to 3.58.1) | [`ivdezine/posthog-ios` tag `3.58.1-amanah.1`](https://github.com/ivdezine/posthog-ios/releases/tag/3.58.1-amanah.1) |
 | The patch itself | [`posthog-ios-fabric-masking.patch`](posthog-ios-fabric-masking.patch) in this repo |
@@ -52,7 +53,7 @@ pod 'PostHog', :git => 'https://github.com/ivdezine/posthog-ios.git', :tag => '3
 
 ## Upstream status
 
-An upstream PR is prepared (see [`UPSTREAM_PR.md`](UPSTREAM_PR.md)) and will be opened from the fork branch after we finish validating the patched build on device, in line with PostHog's contribution policy of proving changes end to end.
+The fix was submitted upstream as [PostHog/posthog-ios#777](https://github.com/PostHog/posthog-ios/pull/777) on 2026-08-23, after validating the patched build on device (in line with PostHog's contribution policy of proving changes end to end). [`UPSTREAM_PR.md`](UPSTREAM_PR.md) preserves the submitted body.
 
 ## Background
 

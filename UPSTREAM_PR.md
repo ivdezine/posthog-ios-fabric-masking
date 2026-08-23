@@ -2,9 +2,7 @@
 
 Target: `PostHog/posthog-ios`, base `main`, head `ivdezine:fix/react-native-new-arch-fabric-masking`.
 
-Status: prepared, not yet opened. Opens after on-device validation of the patched build (per PostHog's AI policy: prove it works end to end before submitting).
-
-Before opening, replace the one `TODO(validation)` marker below with the actual result.
+Status: opened as [PostHog/posthog-ios#777](https://github.com/PostHog/posthog-ios/pull/777) on 2026-08-23, after on-device validation of the patched build (internal staging build 78). The body below is the submitted text.
 
 ---
 
@@ -35,7 +33,7 @@ If you would prefer to treat react-native-svg as out of scope for the core RN fi
 ### :green_heart: How did you test it?
 
 - Reproduced the leak on device: React Native 0.85 (Expo SDK 56) app with session replay enabled, `maskAllTextInputs` and `maskAllImages` on; all rendered text was legible in recorded replays.
-- Applied this change on top of 3.58.1, pinned the patched pod into the app, and validated on device that recorded replays mask text, images, and SVG content. TODO(validation): insert build number and date once the final device pass is confirmed.
+- Applied this change on top of 3.58.1, pinned the patched pod into the app, and validated on device (internal staging build 78, 2026-08-23) that recorded replays mask text, images, and SVG content: the same net worth flow that previously recorded fully legible now records fully redacted.
 - Added `PostHogTests/PostHogReactNativeMaskingTest.swift`. The integration resolves the RN classes by name, so the suite registers plain `UIView` stubs under the real Objective-C runtime names and asserts `collectMaskableRects(in:)` returns each stub's rect under its matching flag only (and nothing with both flags off). No React Native dependency needed.
 - Honest limitation: this machine cannot run `make lint` / `make test` / `make buildSdk` locally (macOS 12, Xcode 14.2, below the required 16.1), so we are relying on CI for the full suite. The patch and test mirror the surrounding code style closely.
 
@@ -60,8 +58,8 @@ If you would prefer to treat react-native-svg as out of scope for the core RN fi
 
 ---
 
-## Mechanics when opening
+## Mechanics used when opening
 
-- Open from `ivdezine:fix/react-native-new-arch-fabric-masking` against `PostHog/posthog-ios:main` with `gh pr create --repo PostHog/posthog-ios --base main --head ivdezine:fix/react-native-new-arch-fabric-masking`.
-- Set the assignee to the human driver (DRI) per the template rules.
+- Opened from `ivdezine:fix/react-native-new-arch-fabric-masking` against `PostHog/posthog-ios:main` with `gh pr create --repo PostHog/posthog-ios --base main --head ivdezine:fix/react-native-new-arch-fabric-masking`.
+- The assignee could not be set via the API (outside contributors lack that permission on the upstream repo); the body names the human driver (DRI) instead, per the template's intent.
 - Commit signing: the branch commit is SSH-signed and shows Verified on GitHub (ed25519 signing key registered on the ivdezine account, 2026-08-23).
