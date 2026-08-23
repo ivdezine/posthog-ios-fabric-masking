@@ -1,4 +1,4 @@
-From d89d196496de9b95fde1d5df9a3eced4bdbdcfe8 Mon Sep 17 00:00:00 2001
+From b266807ea89f7f9a18d1d27a9fd12b0b0626da95 Mon Sep 17 00:00:00 2001
 From: Krupte <imran@krupte.com>
 Date: Sun, 23 Aug 2026 12:45:11 -0400
 Subject: [PATCH] fix(replay): mask Fabric paragraph/image and RNSVG views in

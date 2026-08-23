@@ -64,4 +64,4 @@ If you would prefer to treat react-native-svg as out of scope for the core RN fi
 
 - Open from `ivdezine:fix/react-native-new-arch-fabric-masking` against `PostHog/posthog-ios:main` with `gh pr create --repo PostHog/posthog-ios --base main --head ivdezine:fix/react-native-new-arch-fabric-masking`.
 - Set the assignee to the human driver (DRI) per the template rules.
-- Note: PostHog maintainers have asked contributors to sign commits. The current commit is unsigned (no signing key on the build machine). If maintainers request it, re-sign and force-push before merge.
+- Commit signing: the branch commit is SSH-signed and shows Verified on GitHub (ed25519 signing key registered on the ivdezine account, 2026-08-23).
