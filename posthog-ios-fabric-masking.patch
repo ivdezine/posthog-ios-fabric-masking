@@ -1,0 +1,267 @@
+From d89d196496de9b95fde1d5df9a3eced4bdbdcfe8 Mon Sep 17 00:00:00 2001
+From: Krupte <imran@krupte.com>
+Date: Sun, 23 Aug 2026 12:45:11 -0400
+Subject: [PATCH] fix(replay): mask Fabric paragraph/image and RNSVG views in
+ screenshot masking
+
+React Native's New Architecture (Fabric) renders text as
+RCTParagraphComponentView and images as RCTImageComponentView instead of the
+legacy RCTTextView/RCTImageView the replay integration matches, so on RN
+0.82+ (New Architecture only) session replays record all text unmasked even
+with maskAllTextInputs enabled. Images were mostly caught by the generic
+UIImageView branch (the Fabric image view embeds a UIImageView subclass),
+but nothing rendered as text was.
+
+Add the two Fabric component classes to the name-resolved masking set,
+gated on the same maskAllTextInputs/maskAllImages flags as the legacy
+classes, plus RNSVGSvgView so react-native-svg content is masked as an
+image.
+
+Covered by PostHogReactNativeMaskingTest: the classes are resolved via
+NSClassFromString, so the suite registers plain UIView stubs under the real
+ObjC runtime names and asserts collectMaskableRects picks each one up under
+its matching flag only, with no React Native dependency.
+
+Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>
+---
+ .changeset/fabric-replay-masking.md           |   5 +
+ PostHog.xcodeproj/project.pbxproj             |   4 +
+ PostHog/Replay/PostHogReplayIntegration.swift |  26 ++++
+ .../PostHogReactNativeMaskingTest.swift       | 126 ++++++++++++++++++
+ 4 files changed, 161 insertions(+)
+ create mode 100644 .changeset/fabric-replay-masking.md
+ create mode 100644 PostHogTests/PostHogReactNativeMaskingTest.swift
+
+diff --git a/.changeset/fabric-replay-masking.md b/.changeset/fabric-replay-masking.md
+new file mode 100644
+index 000000000..ac06cd28a
+--- /dev/null
++++ b/.changeset/fabric-replay-masking.md
+@@ -0,0 +1,5 @@
++---
++'posthog-ios': patch
++---
++
++Mask React Native New Architecture (Fabric) text and image component views (RCTParagraphComponentView, RCTImageComponentView) and react-native-svg root views (RNSVGSvgView) during session replay, matching the existing legacy RCTTextView/RCTImageView handling.
+diff --git a/PostHog.xcodeproj/project.pbxproj b/PostHog.xcodeproj/project.pbxproj
+index 2701b4b80..2efb46809 100644
+--- a/PostHog.xcodeproj/project.pbxproj
++++ b/PostHog.xcodeproj/project.pbxproj
+@@ -27,6 +27,7 @@
+ 		1E875F8082365A917419B1B4 /* PLCrashSignalHandler.mm in Sources */ = {isa = PBXBuildFile; fileRef = 6423E3B086633C68584B5558 /* PLCrashSignalHandler.mm */; };
+ 		1F5558262DFC4802007643C0 /* PostHogStorageMergeTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F55581F2DFC47E8007643C0 /* PostHogStorageMergeTest.swift */; };
+ 		A1A1A1A1A1A1A1A1A1A10002 /* PostHogMaskScenarioTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A1A1A1A1A1A1A1A1A10001 /* PostHogMaskScenarioTest.swift */; };
++		B2B2B2B2B2B2B2B2B2B20002 /* PostHogReactNativeMaskingTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B2B2B2B2B2B2B2B2B20001 /* PostHogReactNativeMaskingTest.swift */; };
+ 		A1A1A1A1A1A1A1A1A1A10004 /* PostHogMaskSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A1A1A1A1A1A1A1A1A10003 /* PostHogMaskSnapshotTest.swift */; };
+ 		236B94DD004B67F9EAA98C2B /* PLCrashFrameCompactUnwind.c in Sources */ = {isa = PBXBuildFile; fileRef = 61CBAB800ACCB63AB4491646 /* PLCrashFrameCompactUnwind.c */; };
+ 		238D24DE5A56F04CE3FF0928 /* PLCrashReportExceptionInfo.m in Sources */ = {isa = PBXBuildFile; fileRef = F9BB47DFE51AFE8F516B8550 /* PLCrashReportExceptionInfo.m */; };
+@@ -799,6 +800,7 @@
+ 		1E41CC6ED20D266FB2357B81 /* PostHogSurveyTranslation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PostHogSurveyTranslation.swift; sourceTree = "<group>"; };
+ 		1F55581F2DFC47E8007643C0 /* PostHogStorageMergeTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostHogStorageMergeTest.swift; sourceTree = "<group>"; };
+ 		A1A1A1A1A1A1A1A1A1A10001 /* PostHogMaskScenarioTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostHogMaskScenarioTest.swift; sourceTree = "<group>"; };
++		B2B2B2B2B2B2B2B2B2B20001 /* PostHogReactNativeMaskingTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostHogReactNativeMaskingTest.swift; sourceTree = "<group>"; };
+ 		A1A1A1A1A1A1A1A1A1A10003 /* PostHogMaskSnapshotTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostHogMaskSnapshotTest.swift; sourceTree = "<group>"; };
+ 		20C01091B0ACF69D36D3B7AE /* PLCrashAsyncMachExceptionInfo.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = PLCrashAsyncMachExceptionInfo.c; path = vendor/PHPLCrashReporter/Source/PLCrashAsyncMachExceptionInfo.c; sourceTree = "<group>"; };
+ 		26E974D4AD3C438FAE6FE0C5 /* RageClickDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RageClickDetector.swift; sourceTree = "<group>"; };
+@@ -1705,6 +1707,7 @@
+ 				DB72000A2F80000100000001 /* PostHogSessionReplayRemoteConfigBufferTest.swift */,
+ 				1F55581F2DFC47E8007643C0 /* PostHogStorageMergeTest.swift */,
+ 				A1A1A1A1A1A1A1A1A1A10001 /* PostHogMaskScenarioTest.swift */,
++				B2B2B2B2B2B2B2B2B2B20001 /* PostHogReactNativeMaskingTest.swift */,
+ 				A1A1A1A1A1A1A1A1A1A10003 /* PostHogMaskSnapshotTest.swift */,
+ 				DA4FFBB42DAD5AF9006BAEEA /* PostHogIdentityTests.swift */,
+ 				DA0F98A12D940E7D009AB6F5 /* ApplicationViewLayoutPublisherTest.swift */,
+@@ -3507,6 +3510,7 @@
+ 				693E977D2C6257F9004B1030 /* ExampleSanitizer.swift in Sources */,
+ 				1F5558262DFC4802007643C0 /* PostHogStorageMergeTest.swift in Sources */,
+ 				A1A1A1A1A1A1A1A1A1A10002 /* PostHogMaskScenarioTest.swift in Sources */,
++				B2B2B2B2B2B2B2B2B2B20002 /* PostHogReactNativeMaskingTest.swift in Sources */,
+ 				A1A1A1A1A1A1A1A1A1A10004 /* PostHogMaskSnapshotTest.swift in Sources */,
+ 				DA4FFB152DA93C78006BAEEA /* PostHogSessionReplayTest.swift in Sources */,
+ 				DA4FFB192DA93C78006BAEEA /* PostHogReplayScreenshotDedupTest.swift in Sources */,
+diff --git a/PostHog/Replay/PostHogReplayIntegration.swift b/PostHog/Replay/PostHogReplayIntegration.swift
+index 5ac3470a1..c15ca6ad2 100644
+--- a/PostHog/Replay/PostHogReplayIntegration.swift
++++ b/PostHog/Replay/PostHogReplayIntegration.swift
+@@ -136,6 +136,11 @@
+ 
+         private let reactNativeTextView: AnyClass? = NSClassFromString("RCTTextView")
+         private let reactNativeImageView: AnyClass? = NSClassFromString("RCTImageView")
++        // React Native New Architecture (Fabric) renders text and images with these component views
++        // instead of RCTTextView/RCTImageView; react-native-svg draws into RNSVGSvgView
++        private let reactNativeParagraphView: AnyClass? = NSClassFromString("RCTParagraphComponentView")
++        private let reactNativeImageComponentView: AnyClass? = NSClassFromString("RCTImageComponentView")
++        private let reactNativeSvgView: AnyClass? = NSClassFromString("RNSVGSvgView")
+         // These are usually views that don't belong to the current process and are most likely sensitive
+         private let systemSandboxedView: AnyClass? = NSClassFromString("_UIRemoteView")
+ 
+@@ -857,6 +862,13 @@
+                 }
+             }
+ 
++            if let reactNativeParagraphView = reactNativeParagraphView {
++                if view.isKind(of: reactNativeParagraphView), config?.sessionReplayConfig.maskAllTextInputs == true {
++                    maskableWidgets.append(view.toAbsoluteRect(window))
++                    return
++                }
++            }
++
+             /// SwiftUI: Some control images like the ones in `Picker` view may land here
+             if let image = view as? UIImageView {
+                 if isImageViewSensitive(image) {
+@@ -872,6 +884,20 @@
+                 }
+             }
+ 
++            if let reactNativeImageComponentView = reactNativeImageComponentView {
++                if view.isKind(of: reactNativeImageComponentView), config?.sessionReplayConfig.maskAllImages == true {
++                    maskableWidgets.append(view.toAbsoluteRect(window))
++                    return
++                }
++            }
++
++            if let reactNativeSvgView = reactNativeSvgView {
++                if view.isKind(of: reactNativeSvgView), config?.sessionReplayConfig.maskAllImages == true {
++                    maskableWidgets.append(view.toAbsoluteRect(window))
++                    return
++                }
++            }
++
+             if let label = view as? UILabel { // Text, this code might never be reachable in SwiftUI, see swiftUIImageTypes instead
+                 if isLabelSensitive(label) {
+                     maskableWidgets.append(view.toAbsoluteRect(window))
+diff --git a/PostHogTests/PostHogReactNativeMaskingTest.swift b/PostHogTests/PostHogReactNativeMaskingTest.swift
+new file mode 100644
+index 000000000..680fb4110
+--- /dev/null
++++ b/PostHogTests/PostHogReactNativeMaskingTest.swift
+@@ -0,0 +1,126 @@
++//
++//  Masking coverage for React Native component views. React Native's New
++//  Architecture (Fabric) renders text as RCTParagraphComponentView and images as
++//  RCTImageComponentView — not the legacy RCTTextView/RCTImageView — and
++//  react-native-svg draws into RNSVGSvgView. The integration resolves all of
++//  these classes by name (NSClassFromString) when it is created, so this suite
++//  registers plain UIView stubs under the real Objective-C runtime names and
++//  needs no React Native dependency: the stubs resolve exactly like the real
++//  classes do in a React Native host app.
++//
++
++#if os(iOS)
++    import Foundation
++    @testable import PostHog
++    import Testing
++    import UIKit
++
++    // Registered with the Objective-C runtime under the exact names React Native
++    // exports, so NSClassFromString finds them at integration init.
++    @objc(RCTParagraphComponentView) private final class FabricParagraphViewStub: UIView {}
++    @objc(RCTImageComponentView) private final class FabricImageViewStub: UIView {}
++    @objc(RNSVGSvgView) private final class SvgViewStub: UIView {}
++
++    @Suite("Replay masking for React Native (Fabric) component views", .serialized)
++    @MainActor
++    struct PostHogReactNativeMaskingTest {
++        private typealias Sut = (sdk: PostHogSDK, integration: PostHogReplayIntegration)
++
++        /// An integration with a bound config, so the maskAllTextInputs/maskAllImages
++        /// heuristics are live (a bare `PostHogReplayIntegration()` has no config and
++        /// skips them). Resets the static install flag a prior replay suite may have
++        /// left set, so this install binds fresh instead of no-opping onto a stale one.
++        private func makeSut(maskText: Bool, maskImages: Bool) -> Sut {
++            let config = PostHogConfig(apiKey: "phc_reactNativeMaskingTest")
++            config.disableReachabilityForTesting = true
++            config.sessionReplayConfig.maskAllTextInputs = maskText
++            config.sessionReplayConfig.maskAllImages = maskImages
++            PostHogReplayIntegration.clearInstalls()
++            let sdk = PostHogSDK.with(config)
++            let integration = PostHogReplayIntegration()
++            _ = integration.install(sdk)
++            return (sdk, integration)
++        }
++
++        private func teardown(_ sut: Sut) {
++            sut.integration.uninstall(sut.sdk)
++            sut.sdk.close()
++        }
++
++        private func makeWindow(containing views: UIView...) -> UIWindow {
++            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
++            for view in views {
++                window.addSubview(view)
++            }
++            window.layoutIfNeeded()
++            return window
++        }
++
++        @Test("Fabric paragraph view is masked under maskAllTextInputs")
++        func fabricParagraphViewMasked() {
++            let sut = makeSut(maskText: true, maskImages: false)
++            defer { teardown(sut) }
++
++            let paragraph = FabricParagraphViewStub(frame: CGRect(x: 24, y: 120, width: 200, height: 32))
++            let window = makeWindow(containing: paragraph)
++
++            #expect(sut.integration.collectMaskableRects(in: window) == [CGRect(x: 24, y: 120, width: 200, height: 32)])
++        }
++
++        @Test("Fabric image component view is masked under maskAllImages")
++        func fabricImageComponentViewMasked() {
++            let sut = makeSut(maskText: false, maskImages: true)
++            defer { teardown(sut) }
++
++            let image = FabricImageViewStub(frame: CGRect(x: 40, y: 200, width: 160, height: 100))
++            let window = makeWindow(containing: image)
++
++            #expect(sut.integration.collectMaskableRects(in: window) == [CGRect(x: 40, y: 200, width: 160, height: 100)])
++        }
++
++        @Test("react-native-svg root view is masked under maskAllImages")
++        func svgViewMasked() {
++            let sut = makeSut(maskText: false, maskImages: true)
++            defer { teardown(sut) }
++
++            let svg = SvgViewStub(frame: CGRect(x: 10, y: 300, width: 300, height: 180))
++            let window = makeWindow(containing: svg)
++
++            #expect(sut.integration.collectMaskableRects(in: window) == [CGRect(x: 10, y: 300, width: 300, height: 180)])
++        }
++
++        @Test("nothing is masked with both flags off")
++        func nothingMaskedWithFlagsOff() {
++            let sut = makeSut(maskText: false, maskImages: false)
++            defer { teardown(sut) }
++
++            let window = makeWindow(
++                containing: FabricParagraphViewStub(frame: CGRect(x: 24, y: 120, width: 200, height: 32)),
++                FabricImageViewStub(frame: CGRect(x: 40, y: 200, width: 160, height: 100)),
++                SvgViewStub(frame: CGRect(x: 10, y: 340, width: 300, height: 180))
++            )
++
++            #expect(sut.integration.collectMaskableRects(in: window) == [])
++        }
++
++        @Test("each class is gated by its matching flag, not the other one")
++        func maskingGatedByMatchingFlag() {
++            // maskAllImages alone must not mask text views...
++            let imagesOnly = makeSut(maskText: false, maskImages: true)
++            let paragraphWindow = makeWindow(
++                containing: FabricParagraphViewStub(frame: CGRect(x: 24, y: 120, width: 200, height: 32))
++            )
++            #expect(imagesOnly.integration.collectMaskableRects(in: paragraphWindow) == [])
++            teardown(imagesOnly)
++
++            // ...and maskAllTextInputs alone must not mask image or SVG views.
++            let textOnly = makeSut(maskText: true, maskImages: false)
++            let imageWindow = makeWindow(
++                containing: FabricImageViewStub(frame: CGRect(x: 40, y: 200, width: 160, height: 100)),
++                SvgViewStub(frame: CGRect(x: 10, y: 340, width: 300, height: 180))
++            )
++            #expect(textOnly.integration.collectMaskableRects(in: imageWindow) == [])
++            teardown(textOnly)
++        }
++    }
++#endif
+-- 
+2.37.1 (Apple Git-137.1)
+
